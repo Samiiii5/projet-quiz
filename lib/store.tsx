@@ -4,6 +4,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -28,16 +29,17 @@ type StatsMap = Record<string, StatCarte>
 type StoreValue = {
   cartes: CarteImage[]
   stats: StatsMap
-  definirImage: (carteId: string, url: string) => void
-  retirerImage: (carteId: string) => void
   enregistrerResultat: (
     carteId: string,
     reussi: boolean,
     tempsMs: number,
   ) => void
   reinitialiserStats: () => void
-  // helpers
+  // images
   nbImages: number
+  imageDisponible: (carteId: string) => boolean
+  cartesManquantes: CarteImage[]
+  // stats
   statPour: (carteId: string) => StatCarte
   tauxReussitePays: (paysId: string) => number | null
   tauxReussiteCategorie: (categorie: CategorieId) => number | null
@@ -58,20 +60,28 @@ const statVide = (): StatCarte => ({
 const StoreContext = createContext<StoreValue | null>(null)
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [cartes, setCartes] = useState<CarteImage[]>(() => creerCartes())
+  const cartes = useMemo(() => creerCartes(), [])
   const [stats, setStats] = useState<StatsMap>({})
+  const [disponibles, setDisponibles] = useState<Record<string, boolean>>({})
 
-  const definirImage = useCallback((carteId: string, url: string) => {
-    setCartes((prev) =>
-      prev.map((c) => (c.id === carteId ? { ...c, imageUrl: url } : c)),
-    )
-  }, [])
-
-  const retirerImage = useCallback((carteId: string) => {
-    setCartes((prev) =>
-      prev.map((c) => (c.id === carteId ? { ...c, imageUrl: '' } : c)),
-    )
-  }, [])
+  // Détecte automatiquement, une fois au montage, quelles images statiques
+  // existent réellement sous /public/images — sans intervention manuelle.
+  useEffect(() => {
+    let annule = false
+    cartes.forEach((carte) => {
+      const img = new window.Image()
+      img.onload = () => {
+        if (!annule) setDisponibles((prev) => ({ ...prev, [carte.id]: true }))
+      }
+      img.onerror = () => {
+        if (!annule) setDisponibles((prev) => ({ ...prev, [carte.id]: false }))
+      }
+      img.src = carte.imagePath
+    })
+    return () => {
+      annule = true
+    }
+  }, [cartes])
 
   const enregistrerResultat = useCallback(
     (carteId: string, reussi: boolean, tempsMs: number) => {
@@ -104,7 +114,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   )
 
   const value = useMemo<StoreValue>(() => {
-    const nbImages = cartes.filter((c) => c.imageUrl).length
+    const imageDisponible = (carteId: string) => disponibles[carteId] === true
+    const nbImages = cartes.filter((c) => imageDisponible(c.id)).length
+    const cartesManquantes = cartes.filter((c) => !imageDisponible(c.id))
 
     const tauxDeCartes = (predicate: (c: CarteImage) => boolean) => {
       const ids = cartes.filter(predicate).map((c) => c.id)
@@ -124,11 +136,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return {
       cartes,
       stats,
-      definirImage,
-      retirerImage,
       enregistrerResultat,
       reinitialiserStats,
       nbImages,
+      imageDisponible,
+      cartesManquantes,
       statPour,
       tauxReussitePays: (paysId: string) =>
         tauxDeCartes((c) => c.paysId === paysId),
@@ -146,15 +158,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         return { carte, stat, taux }
       },
     }
-  }, [
-    cartes,
-    stats,
-    definirImage,
-    retirerImage,
-    enregistrerResultat,
-    reinitialiserStats,
-    statPour,
-  ])
+  }, [cartes, stats, disponibles, enregistrerResultat, reinitialiserStats, statPour])
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
 }

@@ -1,8 +1,10 @@
 'use client'
 
-import { Check, Plus, Star, Utensils, Shirt, Music, Mountain } from 'lucide-react'
+import { Check, X, Star, Utensils, Shirt, Music, Mountain } from 'lucide-react'
 import type { CarteImage, CategorieId } from '@/lib/data'
 import { getCategorie } from '@/lib/data'
+import { useImageExists } from '@/lib/use-image-exists'
+import { EmptyImageCard } from './empty-image-card'
 import { cn } from '@/lib/utils'
 
 const CAT_ICONS: Record<CategorieId, typeof Star> = {
@@ -24,14 +26,15 @@ export function ImageSlot({
 }) {
   const categorie = getCategorie(carte.categorie)
   const Icon = CAT_ICONS[carte.categorie]
-  const complet = Boolean(carte.imageUrl)
+  const etat = useImageExists(carte.imagePath)
+  const disponible = etat === 'disponible'
 
   return (
     <button
       onClick={onClick}
       className={cn(
         'group relative flex aspect-[4/3] flex-col overflow-hidden rounded-xl border text-left transition-all',
-        complet
+        disponible
           ? 'border-success/40 bg-card hover:border-success'
           : 'border-dashed border-border bg-background hover:border-primary/60',
       )}
@@ -40,16 +43,16 @@ export function ImageSlot({
       <span
         className={cn(
           'absolute right-2 top-2 z-10 flex size-5 items-center justify-center rounded-full text-white shadow',
-          complet ? 'bg-success' : 'bg-destructive',
+          disponible ? 'bg-success' : 'bg-destructive',
         )}
-        aria-label={complet ? 'Complète' : 'Image manquante'}
+        aria-label={disponible ? 'Complète' : 'Image manquante'}
       >
-        {complet ? <Check className="size-3" /> : <Plus className="size-3" />}
+        {disponible ? <Check className="size-3" /> : <X className="size-3" />}
       </span>
 
-      {complet ? (
+      {disponible ? (
         <img
-          src={carte.imageUrl || '/placeholder.svg'}
+          src={carte.imagePath}
           alt={`${categorie.label} — ${carte.pays}`}
           className="size-full object-cover transition-transform group-hover:scale-105"
         />
@@ -61,10 +64,7 @@ export function ImageSlot({
           </p>
         </div>
       ) : (
-        <div className="flex size-full flex-col items-center justify-center gap-1.5 text-muted-foreground">
-          <Plus className="size-6" />
-          <span className="text-xs font-medium">Ajouter une image</span>
-        </div>
+        <EmptyImageCard pays={carte.pays} categorie={carte.categorie} />
       )}
 
       {/* Bandeau catégorie */}

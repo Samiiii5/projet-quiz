@@ -2,6 +2,7 @@
 
 import { useStore } from '@/lib/store'
 import { PAYS, CATEGORIES } from '@/lib/data'
+import { FlagBadge } from '@/components/flag-badge'
 import { cn } from '@/lib/utils'
 
 function couleurTaux(taux: number | null) {
@@ -39,7 +40,7 @@ export function Heatmap() {
             <tr key={pays.id} className="border-t border-border">
               <td className="sticky left-0 z-10 bg-card p-3">
                 <div className="flex items-center gap-2">
-                  <span className="text-lg leading-none">{pays.emoji}</span>
+                  <FlagBadge paysId={pays.id} className="size-5" />
                   <span className="font-medium">{pays.nom}</span>
                 </div>
               </td>

@@ -3,6 +3,7 @@
 import { Star, Utensils, Shirt, Music, Mountain } from 'lucide-react'
 import type { CarteImage, CategorieId } from '@/lib/data'
 import { getCategorie } from '@/lib/data'
+import { useImageExists } from '@/lib/use-image-exists'
 
 const CAT_ICONS: Record<CategorieId, typeof Star> = {
   personnalite: Star,
@@ -21,7 +22,8 @@ export function GameStage({
 }) {
   const categorie = getCategorie(carte.categorie)
   const Icon = CAT_ICONS[carte.categorie]
-  const aImage = Boolean(carte.imageUrl)
+  const etat = useImageExists(carte.imagePath)
+  const aImage = etat === 'disponible'
 
   return (
     <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-border bg-black shadow-2xl">
@@ -33,7 +35,7 @@ export function GameStage({
 
       {aImage ? (
         <img
-          src={carte.imageUrl || '/placeholder.svg'}
+          src={carte.imagePath}
           alt={revealed ? `${categorie.label} — ${carte.pays}` : 'Image à identifier'}
           className="size-full object-cover transition-[filter,transform] duration-500 ease-out"
           style={{

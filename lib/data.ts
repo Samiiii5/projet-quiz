@@ -1,3 +1,5 @@
+import { cheminImage } from './image-path'
+
 export type CategorieId =
   | 'personnalite'
   | 'plat'
@@ -51,7 +53,8 @@ export type CarteImage = {
   paysId: string
   pays: string
   categorie: CategorieId
-  imageUrl: string
+  /** Chemin attendu de l'image statique — voir IMAGES.md */
+  imagePath: string
   indiceTexte: string
   reponseCorrecte: string
   explication: string
@@ -337,7 +340,7 @@ export function creerCartes(): CarteImage[] {
         paysId: pays.id,
         pays: pays.nom,
         categorie: cat.id,
-        imageUrl: '',
+        imagePath: cheminImage(pays.id, cat.id),
         indiceTexte: c.indice,
         reponseCorrecte: pays.nom,
         explication: c.explication,

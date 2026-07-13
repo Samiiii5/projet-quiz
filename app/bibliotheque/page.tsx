@@ -1,17 +1,18 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { Lightbulb, ImageIcon } from 'lucide-react'
+import { Lightbulb, ImageIcon, ListChecks } from 'lucide-react'
 import { useStore, PAYS } from '@/lib/store'
-import type { CarteImage } from '@/lib/data'
+import { getCategorie, type CarteImage } from '@/lib/data'
 import { FlagBadge } from '@/components/flag-badge'
 import { ImageSlot } from '@/components/library/image-slot'
-import { CardEditor } from '@/components/library/card-editor'
+import { CardDetail } from '@/components/library/card-detail'
 import { cn } from '@/lib/utils'
 
 export default function BibliothequePage() {
-  const { cartes, nbImages } = useStore()
+  const { cartes, nbImages, cartesManquantes } = useStore()
   const [afficherIndices, setAfficherIndices] = useState(false)
+  const [afficherManquantes, setAfficherManquantes] = useState(false)
   const [editionId, setEditionId] = useState<string | null>(null)
 
   const parPays = useMemo(() => {
@@ -34,8 +35,11 @@ export default function BibliothequePage() {
           Bibliothèque d&apos;images
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Remplissez les 60 emplacements (12 pays × 5 catégories) avec vos
-          propres visuels de concours.
+          Les 60 emplacements (12 pays × 5 catégories) sont détectés
+          automatiquement depuis <span className="font-mono">/public/images</span>.
+          Déposez vos fichiers selon la convention décrite dans{' '}
+          <span className="font-mono">IMAGES.md</span> — aucune modification de
+          code n&apos;est nécessaire.
         </p>
       </div>
 
@@ -59,27 +63,63 @@ export default function BibliothequePage() {
           </div>
         </div>
 
-        <button
-          onClick={() => setAfficherIndices((v) => !v)}
-          className={cn(
-            'inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold transition-colors',
-            afficherIndices
-              ? 'border-primary bg-primary/15 text-primary'
-              : 'border-border bg-background hover:border-primary/50',
-          )}
-        >
-          <Lightbulb className="size-4" />
-          {afficherIndices
-            ? 'Indices texte affichés'
-            : 'Remplir avec les indices texte'}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={() => setAfficherManquantes((v) => !v)}
+            className={cn(
+              'inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold transition-colors',
+              afficherManquantes
+                ? 'border-primary bg-primary/15 text-primary'
+                : 'border-border bg-background hover:border-primary/50',
+            )}
+          >
+            <ListChecks className="size-4" />
+            {afficherManquantes
+              ? 'Masquer la liste des manquantes'
+              : `Voir les ${cartesManquantes.length} manquantes`}
+          </button>
+          <button
+            onClick={() => setAfficherIndices((v) => !v)}
+            className={cn(
+              'inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold transition-colors',
+              afficherIndices
+                ? 'border-primary bg-primary/15 text-primary'
+                : 'border-border bg-background hover:border-primary/50',
+            )}
+          >
+            <Lightbulb className="size-4" />
+            {afficherIndices
+              ? 'Indices texte affichés'
+              : 'Remplir avec les indices texte'}
+          </button>
+        </div>
       </div>
+
+      {afficherManquantes && (
+        <div className="mb-8 rounded-xl border border-border bg-card p-4">
+          <h2 className="mb-3 text-sm font-bold">
+            Cases encore en placeholder ({cartesManquantes.length}/60)
+          </h2>
+          <ul className="grid grid-cols-1 gap-1.5 font-mono text-xs text-muted-foreground sm:grid-cols-2 lg:grid-cols-3">
+            {cartesManquantes.map((c) => (
+              <li key={c.id} className="truncate">
+                public{c.imagePath}{' '}
+                <span className="text-foreground/60">
+                  ({c.pays} · {getCategorie(c.categorie).labelCourt})
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {/* Sections par pays */}
       <div className="space-y-8">
         {PAYS.map((pays) => {
           const cartesPays = parPays.get(pays.id) ?? []
-          const complets = cartesPays.filter((c) => c.imageUrl).length
+          const complets = cartesPays.filter(
+            (c) => !cartesManquantes.includes(c),
+          ).length
           return (
             <section key={pays.id}>
               <div className="mb-3 flex items-center gap-2.5">
@@ -112,10 +152,7 @@ export default function BibliothequePage() {
       </div>
 
       {carteEnEdition && (
-        <CardEditor
-          carte={carteEnEdition}
-          onClose={() => setEditionId(null)}
-        />
+        <CardDetail carte={carteEnEdition} onClose={() => setEditionId(null)} />
       )}
     </main>
   )
